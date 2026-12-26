@@ -12,6 +12,7 @@ Keep **EmulationStation and full-speed gameplay on HDMI (`HDMI-A-1`)**, while yo
   - Polls the `XPT2046` touch controller directly via `/dev/spidev0.1` — works even when `GPIO 17` (`TP_IRQ`) is stuck low, and **never steals Wayland window focus** from your game on HDMI.
   - Bottom tactile buttons: `− VOL`, `MUTE`, `+ VOL`, `SNAP` (captures an HDMI screenshot to `/userdata/screenshots/`), and `ART / STATS / INFO` view switcher.
 - **Automatic 15 Hz Sway Refresh Fix:** Automatically sets `SPI-1` to a custom `320x480@15Hz` mode in Sway to bypass the `ili9486` DRM driver's `7 mHz` (`0.007 Hz`) refresh quirk that freezes WebKit repaints.
+- **Update-Proof Auto-Heal (`/userdata/system/custom.sh`):** On every boot, checks `/boot/config.txt` for `dtparam=spi=on` and `dtoverlay=piscreen`. If a Batocera OS upgrade resets `/boot/config.txt`, it automatically restores both lines and reboots once so the 3.5" screen comes right back with zero manual steps.
 
 ## Hardware Tested
 - **SBC:** Raspberry Pi 5 Model B + Official Pi 5 Active Cooler

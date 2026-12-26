@@ -1,7 +1,37 @@
 #!/bin/bash
 
+ensure_spi_display_config() {
+    local cfg="/boot/config.txt"
+    [ -f "$cfg" ] || return 0
+
+    local needs_patch=0
+    grep -q '^dtparam=spi=on' "$cfg" || needs_patch=1
+    grep -q '^dtoverlay=piscreen' "$cfg" || needs_patch=1
+
+    if [ "$needs_patch" -eq 1 ]; then
+        mount -o remount,rw /boot || return 1
+        [ ! -f /boot/config.txt.bak ] && cp "$cfg" /boot/config.txt.bak
+        if grep -q '^#dtparam=spi=on' "$cfg"; then
+            sed -i 's/^#dtparam=spi=on/dtparam=spi=on/' "$cfg"
+        elif ! grep -q '^dtparam=spi=on' "$cfg"; then
+            printf '\ndtparam=spi=on\n' >> "$cfg"
+        fi
+        if ! grep -q '^dtoverlay=piscreen' "$cfg"; then
+            printf '\ndtoverlay=piscreen,drm,speed=18000000,rotate=90\n' >> "$cfg"
+        fi
+        sync
+        mount -o remount,ro /boot || true
+
+        # Re-verify before rebooting to guarantee no reboot loop
+        if grep -q '^dtparam=spi=on' "$cfg" && grep -q '^dtoverlay=piscreen' "$cfg"; then
+            reboot
+        fi
+    fi
+}
+
 case "$1" in
     start)
+        ensure_spi_display_config
         if ! pgrep -f "/userdata/system/backglass/pi5-dashboard/api_server.py" >/dev/null 2>&1; then
             nohup python3 /userdata/system/backglass/pi5-dashboard/api_server.py >/var/log/pi5-dashboard-api.log 2>&1 &
         fi
