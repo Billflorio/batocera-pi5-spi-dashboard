@@ -1,0 +1,28 @@
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+*secrets*.json
+
+# Salesforce local state
+.sfdx/
+.sf/
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+*.log

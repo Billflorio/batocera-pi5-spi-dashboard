@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=480, height=320, initial-scale=1.0, user-scalable=no" />
+  <title>Batocera Pi 5 Dashboard</title>
+  <link rel="stylesheet" type="text/css" href="dashboard.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Pi 5 Telemetry Bar -->
+    <header id="topbar">
+      <div class="top-left">
+        <span class="pill" id="pill-temp">--°C</span>
+        <span class="pill" id="pill-cpu">CPU --%</span>
+        <span class="pill" id="pill-ram">RAM --%</span>
+      </div>
+      <div class="top-right">
+        <span class="pill pill-vol" id="pill-vol">VOL --%</span>
+        <span class="clock" id="clock">--:--</span>
+      </div>
+    </header>
+
+    <!-- Main Content Stage -->
+    <main id="stage">
+      <!-- VIEW 1: ART / MARQUEE -->
+      <section id="view-art" class="view active">
+        <div id="art-box" title="Tap to cycle artwork">
+          <img id="art-img" src="" alt="" class="hidden" />
+          <div id="art-placeholder">
+            <div class="brand-title">BATOCERA</div>
+            <div class="brand-sub">RASPBERRY PI 5 • DUAL DISPLAY</div>
+            <div class="brand-hint" id="welcome-ip">Browse games on HDMI</div>
+          </div>
+          <span id="art-badge" class="hidden"></span>
+        </div>
+        <div id="art-caption">
+          <div id="art-title">Ready</div>
+          <div id="art-meta">Tap artwork to cycle art types</div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: PI 5 SYSTEM STATS -->
+      <section id="view-stats" class="view">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">CPU TEMP</div>
+            <div class="stat-val" id="s-temp">--°C</div>
+            <div class="bar"><div class="bar-fill" id="b-temp"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">CPU LOAD</div>
+            <div class="stat-val" id="s-cpu">--% <small id="s-ghz"></small></div>
+            <div class="bar"><div class="bar-fill" id="b-cpu"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">MEMORY</div>
+            <div class="stat-val" id="s-ram">--</div>
+            <div class="bar"><div class="bar-fill" id="b-ram"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">USERDATA FREE</div>
+            <div class="stat-val" id="s-disk">--</div>
+            <div class="bar"><div class="bar-fill" id="b-disk"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">COOLER / FAN</div>
+            <div class="stat-val" id="s-fan">--</div>
+            <div class="stat-sub" id="s-uptime">Up --</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">NETWORK IP</div>
+            <div class="stat-val stat-ip" id="s-ip">--</div>
+            <div class="stat-sub">SSH: root@IP</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: GAME INFO -->
+      <section id="view-info" class="view">
+        <div class="info-header">
+          <img id="info-thumb" src="" alt="" class="hidden" />
+          <div class="info-headings">
+            <div id="info-title">No Game Selected</div>
+            <div id="info-sub">Select a game on HDMI to view details</div>
+            <div id="info-tags"></div>
+          </div>
+        </div>
+        <div id="info-desc">Game description and metadata will appear here when you browse your library on the main HDMI display.</div>
+      </section>
+    </main>
+
+    <!-- Bottom Touch Control Bar -->
+    <footer id="controls">
+      <button class="ctrl-btn" id="btn-voldown" type="button">
+        <span class="btn-icon">−</span>
+        <span class="btn-lbl">VOL</span>
+      </button>
+      <button class="ctrl-btn" id="btn-mute" type="button">
+        <span class="btn-icon">✕</span>
+        <span class="btn-lbl">MUTE</span>
+      </button>
+      <button class="ctrl-btn" id="btn-volup" type="button">
+        <span class="btn-icon">+</span>
+        <span class="btn-lbl">VOL</span>
+      </button>
+      <button class="ctrl-btn ctrl-snap" id="btn-snap" type="button">
+        <span class="btn-icon">◎</span>
+        <span class="btn-lbl">SNAP</span>
+      </button>
+      <button class="ctrl-btn ctrl-view" id="btn-view" type="button">
+        <span class="btn-icon">◫</span>
+        <span class="btn-lbl" id="btn-view-lbl">ART</span>
+      </button>
+    </footer>
+
+    <div id="toast" class="hidden"></div>
+  </div>
+  <script src="dashboard.js" type="text/javascript"></script>
+</body>
+</html>
