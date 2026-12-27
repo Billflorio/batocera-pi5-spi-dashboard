@@ -63,8 +63,19 @@ case "$1" in
         if ! pgrep -f "/userdata/system/backglass/pi5-dashboard/api_server.py" >/dev/null 2>&1; then
             nohup python3 /userdata/system/backglass/pi5-dashboard/api_server.py >/var/log/pi5-dashboard-api.log 2>&1 &
         fi
+        # On Batocera 44+ (Labwc + native C++ backglass), launch our native 480x320 Python/Pygame touch HUD on SPI-1
+        if [ -f /usr/bin/labwc ] && [ -f /userdata/system/backglass/pi5-dashboard/pi5_hud.py ]; then
+            if ! pgrep -f "/userdata/system/backglass/pi5-dashboard/pi5_hud.py" >/dev/null 2>&1; then
+                (
+                    sleep 8
+                    batocera-backglass disable >/dev/null 2>&1 || true
+                    XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY=wayland-0 python3 /userdata/system/backglass/pi5-dashboard/pi5_hud.py >/var/log/pi5-hud.log 2>&1
+                ) &
+            fi
+        fi
         ;;
     stop)
         pkill -f "/userdata/system/backglass/pi5-dashboard/api_server.py" 2>/dev/null || true
+        pkill -f "/userdata/system/backglass/pi5-dashboard/pi5_hud.py" 2>/dev/null || true
         ;;
 esac
