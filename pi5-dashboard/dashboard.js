@@ -359,6 +359,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  bindTap($("btn-exit"), async () => {
+    showToast("Exiting game...");
+    try {
+      const r = await postAction("/action/exit_game");
+      showToast(r.code === 21 ? "No game running" : (r.ok ? "Returned to menu" : "Exit error"));
+    } catch (e) {
+      showToast("Exit error");
+    }
+  });
+
   bindTap($("btn-view"), () => {
     setView(currentViewIdx + 1);
   });

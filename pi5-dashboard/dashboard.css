@@ -324,8 +324,8 @@ html, body {
   background: #101521;
   border-top: 1px solid #242e42;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -356,6 +356,11 @@ html, body {
 .ctrl-snap {
   background: #152b28;
   border-color: #25574f;
+}
+
+.ctrl-exit {
+  background: #38161a;
+  border-color: #7d2933;
 }
 
 .ctrl-view {

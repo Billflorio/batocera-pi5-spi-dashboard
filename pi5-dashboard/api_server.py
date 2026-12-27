@@ -334,6 +334,17 @@ def get_running_game():
         return None
 
 
+def exit_running_game():
+    try:
+        res = subprocess.run(
+            ["/usr/bin/batocera-es-swissknife", "--emukill"],
+            timeout=5, capture_output=True, text=True
+        )
+        return res.returncode in (0, 20, 21, 22), res.returncode
+    except Exception as e:
+        return False, str(e)
+
+
 class DashboardHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
@@ -408,19 +419,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif self.path == "/action/screenshot":
             ok, info = take_screenshot()
             self._send_json(200, {"ok": ok, "file": info})
-        elif self.path == "/running_game":
-            self._send_json(200, {"game": get_running_game()})
-        elif self.path.startswith("/touch"):
-            since = 0
-            if "since=" in self.path:
-                try:
-                    since = int(self.path.split("since=")[1].split("&")[0])
-                except Exception:
-                    since = 0
-            with _touch_lock:
-                evs = [e for e in _touch_events if e["seq"] > since]
-                seq = _touch_seq
-            self._send_json(200, {"seq": seq, "events": evs})
+        elif self.path == "/action/exit_game":
+            ok, code = exit_running_game()
+            self._send_json(200, {"ok": ok, "code": code})
         else:
             self._send_json(404, {"error": "not found"})
 
