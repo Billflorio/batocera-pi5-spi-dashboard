@@ -427,10 +427,27 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 def _fix_spi_refresh_rate():
-    # ili9486 DRM reports 7 mHz refresh to Sway (throttling WebKit repaints),
-    # and can enumerate as DRM card1 ahead of HDMI-A-1 (causing SDL2 apps to treat SPI-1 as Display 0).
-    # Cycling SPI-1 disable->enable guarantees HDMI-A-1 is Display 0 (1920x1080) and SPI-1 is Display 1 at 15Hz.
+    # ili9486 DRM reports 7 mHz refresh to wlroots (throttling WebKit repaints).
+    # Supports both Batocera 42 (Sway) and Batocera 44+ (Labwc / wlr-randr).
     for _ in range(30):
+        # 1) Batocera 44+ (Labwc via wlr-randr)
+        if os.path.exists("/usr/bin/wlr-randr"):
+            w_socks = [s for s in (glob.glob("/var/run/wayland-*") + glob.glob("/run/user/*/wayland-*")) if not s.endswith(".lock")]
+            if w_socks:
+                env = os.environ.copy()
+                env["WAYLAND_DISPLAY"] = os.path.basename(w_socks[0])
+                env["XDG_RUNTIME_DIR"] = os.path.dirname(w_socks[0])
+                try:
+                    out = subprocess.check_output(["wlr-randr"], env=env, timeout=2).decode()
+                    if "SPI-1" in out:
+                        subprocess.run(
+                            ["wlr-randr", "--output", "SPI-1", "--on", "--custom-mode", "320x480@15Hz", "--transform", "90"],
+                            env=env, timeout=2, check=False,
+                        )
+                        return
+                except Exception:
+                    pass
+        # 2) Batocera 42 (Sway via swaymsg)
         socks = glob.glob("/var/run/sway-ipc.*.sock") + glob.glob("/run/user/*/sway-ipc.*.sock")
         if socks:
             env = os.environ.copy()

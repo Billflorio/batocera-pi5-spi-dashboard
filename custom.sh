@@ -33,9 +33,19 @@ ensure_spi_display_config() {
     fi
 }
 
+ensure_labwc_spi() {
+    local launcher="/usr/bin/labwc-launch"
+    [ -f "$launcher" ] || return 0
+    if grep -q 'grep -q "\^drm-rp1-"' "$launcher"; then
+        sed -i 's/grep -q "\^drm-rp1-"/grep -qE "^(drm-rp1-|ili9486|panel-mipi-dbi)"/' "$launcher"
+        /etc/init.d/S31emulationstation restart >/dev/null 2>&1 &
+    fi
+}
+
 case "$1" in
     start)
         ensure_spi_display_config
+        ensure_labwc_spi
         iw dev wlan0 set power_save off 2>/dev/null || true
         for gov in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
             [ -w "$gov" ] && echo schedutil > "$gov" 2>/dev/null || true
