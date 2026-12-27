@@ -12,9 +12,15 @@ cp "${SCRIPT_DIR}/pi5-dashboard/dashboard.css" "${TARGET_DIR}/"
 cp "${SCRIPT_DIR}/pi5-dashboard/dashboard.js" "${TARGET_DIR}/"
 chmod +x "${TARGET_DIR}/api_server.py"
 
-echo "Installing boot startup hook (/userdata/system/custom.sh)..."
+echo "Installing boot startup hook..."
 cp "${SCRIPT_DIR}/custom.sh" /userdata/system/custom.sh
 chmod +x /userdata/system/custom.sh
+if [ -d /userdata/system/services ] || command -v batocera-services >/dev/null 2>&1; then
+    mkdir -p /userdata/system/services
+    cp "${SCRIPT_DIR}/custom.sh" /userdata/system/services/pi5_dashboard
+    chmod +x /userdata/system/services/pi5_dashboard
+    batocera-services enable pi5_dashboard 2>/dev/null || true
+fi
 
 echo "Configuring /boot/config.txt for SPI + piscreen DRM..."
 mount -o remount,rw /boot

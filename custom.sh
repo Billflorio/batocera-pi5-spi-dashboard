@@ -38,7 +38,8 @@ ensure_labwc_spi() {
     [ -f "$launcher" ] || return 0
     if grep -q 'grep -q "\^drm-rp1-"' "$launcher"; then
         sed -i 's/grep -q "\^drm-rp1-"/grep -qE "^(drm-rp1-|ili9486|panel-mipi-dbi)"/' "$launcher"
-        /etc/init.d/S31emulationstation restart >/dev/null 2>&1 &
+        /etc/init.d/S31emulationstation restart >/dev/null 2>&1
+        sleep 5
     fi
 }
 
@@ -67,9 +68,22 @@ case "$1" in
         if [ -f /usr/bin/labwc ] && [ -f /userdata/system/backglass/pi5-dashboard/pi5_hud.py ]; then
             if ! pgrep -f "/userdata/system/backglass/pi5-dashboard/pi5_hud.py" >/dev/null 2>&1; then
                 (
-                    sleep 8
+                    # Wait for labwc Wayland socket + SPI-1 to be ready
+                    for _ in $(seq 1 30); do
+                        WSOCK="$(ls /var/run/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n 1)"
+                        if [ -n "$WSOCK" ]; then
+                            WDISP="$(basename "$WSOCK")"
+                            if XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" wlr-randr 2>/dev/null | grep -q "SPI-1"; then
+                                break
+                            fi
+                        fi
+                        sleep 1
+                    done
+                    sleep 2
                     batocera-backglass disable >/dev/null 2>&1 || true
-                    XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY=wayland-0 python3 /userdata/system/backglass/pi5-dashboard/pi5_hud.py >/var/log/pi5-hud.log 2>&1
+                    WSOCK="$(ls /var/run/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n 1)"
+                    WDISP="$(basename "${WSOCK:-/var/run/wayland-0}")"
+                    XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" python3 /userdata/system/backglass/pi5-dashboard/pi5_hud.py >/var/log/pi5-hud.log 2>&1
                 ) &
             fi
         fi
