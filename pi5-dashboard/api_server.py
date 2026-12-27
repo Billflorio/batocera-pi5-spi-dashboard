@@ -427,9 +427,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 def _fix_spi_refresh_rate():
-    # ili9486 DRM reports 7 mHz refresh to Sway, which throttles WebKit repaints.
-    # Setting a custom 15Hz mode unlocks instant live repaints on SPI-1, while
-    # explicitly keeping HDMI-A-1 at pos 0,0 so EmulationStation never inherits SPI-1's 480x320 size.
+    # ili9486 DRM reports 7 mHz refresh to Sway (throttling WebKit repaints),
+    # and can enumerate as DRM card1 ahead of HDMI-A-1 (causing SDL2 apps to treat SPI-1 as Display 0).
+    # Cycling SPI-1 disable->enable guarantees HDMI-A-1 is Display 0 (1920x1080) and SPI-1 is Display 1 at 15Hz.
     for _ in range(30):
         socks = glob.glob("/var/run/sway-ipc.*.sock") + glob.glob("/run/user/*/sway-ipc.*.sock")
         if socks:
@@ -437,34 +437,25 @@ def _fix_spi_refresh_rate():
             env["SWAYSOCK"] = socks[0]
             try:
                 out = subprocess.check_output(["swaymsg", "-t", "get_outputs"], env=env, timeout=2).decode()
-                if '"name": "SPI-1"' in out and '"refresh": 7' in out:
-                    outputs = json.loads(out)
+                outputs = json.loads(out)
+                names = [o.get("name") for o in outputs]
+                if "SPI-1" in names and "HDMI-A-1" in names:
+                    spi_first = names.index("SPI-1") < names.index("HDMI-A-1")
+                    spi_refresh = next((o.get("current_mode", {}).get("refresh") for o in outputs if o.get("name") == "SPI-1"), None)
                     hdmi_w = 1920
                     for o in outputs:
                         if o.get("name") == "HDMI-A-1" and isinstance(o.get("rect"), dict):
                             hdmi_w = int(o["rect"].get("width") or 1920)
-                    sway_conf = (
-                        "output HDMI-A-1 {\n    enable\n    pos 0 0\n}\n"
-                        f"output SPI-1 {{\n    enable\n    pos {hdmi_w} 0\n}}\n"
-                        "workspace 1 output HDMI-A-1\n"
-                        "workspace 2 output SPI-1\n"
-                        'assign [app_id="^emulationstation$"] 1\n'
-                        'assign [app_id="^batocera-backglass-window$"] 2\n'
-                    )
-                    try:
-                        with open("/var/run/sway-display.conf", "w", encoding="utf-8") as sf:
-                            sf.write(sway_conf)
-                        subprocess.run(["swaymsg", "reload"], env=env, timeout=2, check=False)
-                    except Exception:
-                        pass
-                    subprocess.run(
-                        ["swaymsg", "--", "output", "SPI-1", "mode", "--custom", "320x480@15Hz"],
-                        env=env, timeout=2, check=False,
-                    )
-                    subprocess.run(
-                        ["swaymsg", "focus", "output", "HDMI-A-1"],
-                        env=env, timeout=2, check=False,
-                    )
+                    if spi_first or spi_refresh == 7:
+                        if spi_first:
+                            subprocess.run(["swaymsg", "output", "SPI-1", "disable"], env=env, timeout=2, check=False)
+                            time.sleep(0.5)
+                            subprocess.run(["swaymsg", "output", "SPI-1", "enable"], env=env, timeout=2, check=False)
+                        subprocess.run(["swaymsg", "--", "output", "SPI-1", "mode", "--custom", "320x480@15Hz"], env=env, timeout=2, check=False)
+                        subprocess.run(["swaymsg", "output", "SPI-1", "transform", "90"], env=env, timeout=2, check=False)
+                        subprocess.run(["swaymsg", "output", "HDMI-A-1", "pos", "0", "0"], env=env, timeout=2, check=False)
+                        subprocess.run(["swaymsg", "output", "SPI-1", "pos", str(hdmi_w), "0"], env=env, timeout=2, check=False)
+                        subprocess.run(["swaymsg", "focus", "output", "HDMI-A-1"], env=env, timeout=2, check=False)
                     return
             except Exception:
                 pass
