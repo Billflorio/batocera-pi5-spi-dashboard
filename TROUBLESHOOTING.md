@@ -38,8 +38,9 @@ dtparam=cooling_fan=on
 - **Cause:** `drm_mipi_dbi` reports `0.007 Hz` (`7 mHz`) to wlroots, throttling Wayland frame callbacks.
 - **Fix:** `api_server.py` automatically applies a custom `320x480@15Hz` mode (`wlr-randr --custom-mode 320x480@15Hz` on Labwc, or `swaymsg -- output SPI-1 mode --custom 320x480@15Hz` on Sway).
 
-### D. Batocera 44 Native C++ `batocera-backglass-window`
-- **Change in Batocera 44:** Batocera 44 replaced the Python/WebKit HTML `batocera-backglass-window` with a native C++ `stb_image` viewer supporting built-in image themes (`backglass-default`, `backglass-marquee`, `backglass-boxart`, `backglass-fanart`, `backglass-image`). Custom HTML/JS backglass themes (`index.htm`) only load natively in `batocera-backglass-window` on Batocera 42/43; on Batocera 44+, an HTML dashboard must be launched via a standalone browser/webview window or rendered directly.
+### D. Batocera 44 Native C++ `batocera-backglass-window` & `pi5_hud.py`
+- **Change in Batocera 44:** Batocera 44 replaced the Python/WebKit HTML `batocera-backglass-window` with a native C++ `stb_image` viewer supporting only built-in static image themes (`backglass-default`, `backglass-marquee`, `backglass-boxart`, `backglass-fanart`, `backglass-image`).
+- **Fix:** On Batocera 44+, `custom.sh` launches `pi5-dashboard/pi5_hud.py` (a lightweight native Python + Pygame + Pillow `480x320` HUD using `SDL_VIDEO_WAYLAND_WMCLASS=batocera-backglass-window`). `labwc`'s built-in `batocera-backglass-window` window rule automatically places it on `SPI-1` without stealing focus or disturbing `HDMI-A-1`.
 
 ---
 
@@ -50,13 +51,30 @@ dtparam=cooling_fan=on
 
 ---
 
-## 4. Shutdown Backlight Stay-On (Pi 5 EEPROM)
+## 4. Controller Exit & Mapping Consistency (Batocera 44)
+- **Unified mapping:** `/userdata/system/configs/emulationstation/es_input.cfg` maps both the Xbox Wireless Controller (`050000005e0400008e02000030110000`) and 8BitDo Ultimate (`050000007e0500000920000001800000`) to identical physical button positions with **Guide / Home** as `hotkey`.
+- **Consistent exit across all consoles:** Keep `global.exithotkeyonly=0` in `batocera.conf` so Batocera 44's `evmapy` (`/usr/share/evmapy/hotkeys.keys`) and RetroArch both exit cleanly via **`HOTKEY + START`** (`Xbox Guide + Menu` or `8BitDo Home + Plus`). Setting `global.exithotkeyonly=1` strips `input_exit_emulator_btn` from RetroArch on Batocera 44.
+- **Universal fallback:** The red **`■ EXIT`** touch button on `SPI-1` runs `batocera-es-swissknife --emukill` to exit any running emulator with one tap.
+
+---
+
+## 5. Idle Heat & Background Services
+- **Root cause of high idle temps:** Stock Batocera enables `dmd_simulator` (~17% continuous CPU) and locks the CPU governor to `performance` (`2.4 GHz`).
+- **Fix:**
+  - Trim `system.services` to only what you use (e.g., `system.services=syncthing zramswap`).
+  - Set `system.cpu.governor=schedutil` in `batocera.conf` (and `custom.sh`).
+  - Keep `dtparam=cooling_fan=on` in `/boot/config.txt` for Pi 5 PWM fan control.
+- **Our HUD overhead:** `pi5_hud.py` (~1.2% CPU) + `api_server.py` (~0.5% CPU) combined use <2% CPU.
+
+---
+
+## 6. Shutdown Backlight Stay-On (Pi 5 EEPROM)
 - **Symptom:** 3.5" screen backlight stays lit white after `poweroff`.
 - **Cause:** Pi 5 default EEPROM keeps 5V/3.3V GPIO rails powered (`POWER_OFF_ON_HALT=0`).
 - **Fix:** Stage Pi 5 bootloader EEPROM with `POWER_OFF_ON_HALT=1` and `WAKE_ON_GPIO=0` (using `/lib/firmware/raspberrypi/bootloader-2712/default/pieeprom-*.bin` + `rpi-eeprom-config` + `rpi-eeprom-digest`).
 
 ---
 
-## 5. Other Hardware Notes
+## 7. Other Hardware Notes
 - **Wi-Fi vs USB 3.0 & Bluetooth:** Plugging USB 3.0 drives into the blue ports causes 2.4 GHz Wi-Fi dropouts. Use the black USB 2.0 ports, or use Ethernet and turn Wi-Fi OFF so the 2.4 GHz radio is dedicated to Bluetooth controllers.
 - **8BitDo Ultimate Bluetooth:** Update controller firmware, use mainline `hid-nintendo` (unload `hid_nx`), and set `UserspaceHID=false` in `/etc/bluetooth/input.conf` (persisted in `custom.sh`).
