@@ -40,6 +40,15 @@ case "$1" in
         for gov in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
             [ -w "$gov" ] && echo schedutil > "$gov" 2>/dev/null || true
         done
+        # Prefer mainline hid-nintendo + kernel HIDP for 8BitDo Ultimate Switch-mode Bluetooth
+        rmmod hid_nx 2>/dev/null || true
+        modprobe hid-nintendo 2>/dev/null || true
+        if [ -f /etc/bluetooth/input.conf ] && ! grep -q '^UserspaceHID=false' /etc/bluetooth/input.conf; then
+            echo 'UserspaceHID=false' >> /etc/bluetooth/input.conf
+            /etc/init.d/S32bluetooth stop >/dev/null 2>&1 || true
+            sleep 1
+            /etc/init.d/S32bluetooth start >/dev/null 2>&1 || true
+        fi
         [ -x /userdata/system/link_usb_roms.sh ] && /userdata/system/link_usb_roms.sh >/var/log/usb-roms-link.log 2>&1
         if ! pgrep -f "/userdata/system/backglass/pi5-dashboard/api_server.py" >/dev/null 2>&1; then
             nohup python3 /userdata/system/backglass/pi5-dashboard/api_server.py >/var/log/pi5-dashboard-api.log 2>&1 &
