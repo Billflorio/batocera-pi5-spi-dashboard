@@ -428,7 +428,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 def _fix_spi_refresh_rate():
     # ili9486 DRM reports 7 mHz refresh to Sway, which throttles WebKit repaints.
-    # Setting a custom 15Hz mode unlocks instant live repaints on SPI-1.
+    # Setting a custom 15Hz mode unlocks instant live repaints on SPI-1, while
+    # explicitly keeping HDMI-A-1 at pos 0,0 so EmulationStation never inherits SPI-1's 480x320 size.
     for _ in range(30):
         socks = glob.glob("/var/run/sway-ipc.*.sock") + glob.glob("/run/user/*/sway-ipc.*.sock")
         if socks:
@@ -437,8 +438,21 @@ def _fix_spi_refresh_rate():
             try:
                 out = subprocess.check_output(["swaymsg", "-t", "get_outputs"], env=env, timeout=2).decode()
                 if '"name": "SPI-1"' in out and '"refresh": 7' in out:
+                    outputs = json.loads(out)
+                    hdmi_w = 1920
+                    for o in outputs:
+                        if o.get("name") == "HDMI-A-1" and isinstance(o.get("rect"), dict):
+                            hdmi_w = int(o["rect"].get("width") or 1920)
                     subprocess.run(
                         ["swaymsg", "--", "output", "SPI-1", "mode", "--custom", "320x480@15Hz"],
+                        env=env, timeout=2, check=False,
+                    )
+                    subprocess.run(
+                        ["swaymsg", "--", "output", "HDMI-A-1", "pos", "0", "0"],
+                        env=env, timeout=2, check=False,
+                    )
+                    subprocess.run(
+                        ["swaymsg", "--", "output", "SPI-1", "pos", str(hdmi_w), "0"],
                         env=env, timeout=2, check=False,
                     )
                     return
