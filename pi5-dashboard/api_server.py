@@ -31,11 +31,12 @@ _touch_events = []
 _touch_seq = 0
 
 # Calibration mapping for 480x320 landscape (rotate 90):
-# Raw XPT2046 range is roughly 250..3850 on both axes
+# Batocera 44 (Labwc) rotates clockwise vs Batocera 42 (Sway) counterclockwise (180 deg difference).
+_IS_LABWC = os.path.exists("/usr/bin/labwc")
 TOUCH_CAL = {
     "swap_xy": True,
-    "invert_x": False,
-    "invert_y": True,
+    "invert_x": True if _IS_LABWC else False,
+    "invert_y": False if _IS_LABWC else True,
     "min_x": 250,
     "max_x": 3850,
     "min_y": 250,
