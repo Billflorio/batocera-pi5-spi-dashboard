@@ -7,6 +7,7 @@ ensure_spi_display_config() {
     local needs_patch=0
     grep -q '^dtparam=spi=on' "$cfg" || needs_patch=1
     grep -q '^dtoverlay=piscreen' "$cfg" || needs_patch=1
+    grep -q '^dtparam=cooling_fan=on' "$cfg" || needs_patch=1
 
     if [ "$needs_patch" -eq 1 ]; then
         mount -o remount,rw /boot || return 1
@@ -19,11 +20,14 @@ ensure_spi_display_config() {
         if ! grep -q '^dtoverlay=piscreen' "$cfg"; then
             printf '\ndtoverlay=piscreen,drm,speed=18000000,rotate=90\n' >> "$cfg"
         fi
+        if ! grep -q '^dtparam=cooling_fan=on' "$cfg"; then
+            printf '\ndtparam=cooling_fan=on\n' >> "$cfg"
+        fi
         sync
         mount -o remount,ro /boot || true
 
         # Re-verify before rebooting to guarantee no reboot loop
-        if grep -q '^dtparam=spi=on' "$cfg" && grep -q '^dtoverlay=piscreen' "$cfg"; then
+        if grep -q '^dtparam=spi=on' "$cfg" && grep -q '^dtoverlay=piscreen' "$cfg" && grep -q '^dtparam=cooling_fan=on' "$cfg"; then
             reboot
         fi
     fi
@@ -33,6 +37,9 @@ case "$1" in
     start)
         ensure_spi_display_config
         iw dev wlan0 set power_save off 2>/dev/null || true
+        for gov in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+            [ -w "$gov" ] && echo schedutil > "$gov" 2>/dev/null || true
+        done
         [ -x /userdata/system/link_usb_roms.sh ] && /userdata/system/link_usb_roms.sh >/var/log/usb-roms-link.log 2>&1
         if ! pgrep -f "/userdata/system/backglass/pi5-dashboard/api_server.py" >/dev/null 2>&1; then
             nohup python3 /userdata/system/backglass/pi5-dashboard/api_server.py >/var/log/pi5-dashboard-api.log 2>&1 &
