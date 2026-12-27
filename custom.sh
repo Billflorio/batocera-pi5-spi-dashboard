@@ -32,6 +32,8 @@ ensure_spi_display_config() {
 case "$1" in
     start)
         ensure_spi_display_config
+        iw dev wlan0 set power_save off 2>/dev/null || true
+        [ -x /userdata/system/link_usb_roms.sh ] && /userdata/system/link_usb_roms.sh >/var/log/usb-roms-link.log 2>&1
         if ! pgrep -f "/userdata/system/backglass/pi5-dashboard/api_server.py" >/dev/null 2>&1; then
             nohup python3 /userdata/system/backglass/pi5-dashboard/api_server.py >/var/log/pi5-dashboard-api.log 2>&1 &
         fi
