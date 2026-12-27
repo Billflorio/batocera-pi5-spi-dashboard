@@ -441,7 +441,11 @@ def _fix_spi_refresh_rate():
                     out = subprocess.check_output(["wlr-randr"], env=env, timeout=2).decode()
                     if "SPI-1" in out:
                         subprocess.run(
-                            ["wlr-randr", "--output", "SPI-1", "--on", "--custom-mode", "320x480@15Hz", "--transform", "90"],
+                            [
+                                "wlr-randr",
+                                "--output", "HDMI-A-1", "--on", "--pos", "0,0",
+                                "--output", "SPI-1", "--on", "--custom-mode", "320x480@15Hz", "--transform", "90", "--pos", "1920,0",
+                            ],
                             env=env, timeout=2, check=False,
                         )
                         return
