@@ -443,16 +443,26 @@ def _fix_spi_refresh_rate():
                     for o in outputs:
                         if o.get("name") == "HDMI-A-1" and isinstance(o.get("rect"), dict):
                             hdmi_w = int(o["rect"].get("width") or 1920)
+                    sway_conf = (
+                        "output HDMI-A-1 {\n    enable\n    pos 0 0\n}\n"
+                        f"output SPI-1 {{\n    enable\n    pos {hdmi_w} 0\n}}\n"
+                        "workspace 1 output HDMI-A-1\n"
+                        "workspace 2 output SPI-1\n"
+                        'assign [app_id="^emulationstation$"] 1\n'
+                        'assign [app_id="^batocera-backglass-window$"] 2\n'
+                    )
+                    try:
+                        with open("/var/run/sway-display.conf", "w", encoding="utf-8") as sf:
+                            sf.write(sway_conf)
+                        subprocess.run(["swaymsg", "reload"], env=env, timeout=2, check=False)
+                    except Exception:
+                        pass
                     subprocess.run(
                         ["swaymsg", "--", "output", "SPI-1", "mode", "--custom", "320x480@15Hz"],
                         env=env, timeout=2, check=False,
                     )
                     subprocess.run(
-                        ["swaymsg", "--", "output", "HDMI-A-1", "pos", "0", "0"],
-                        env=env, timeout=2, check=False,
-                    )
-                    subprocess.run(
-                        ["swaymsg", "--", "output", "SPI-1", "pos", str(hdmi_w), "0"],
+                        ["swaymsg", "focus", "output", "HDMI-A-1"],
                         env=env, timeout=2, check=False,
                     )
                     return
