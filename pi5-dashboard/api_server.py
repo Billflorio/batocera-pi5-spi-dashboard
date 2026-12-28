@@ -95,7 +95,11 @@ def _ensure_spidev():
 
 def _touch_poller_loop():
     global _touch_seq
-    if not _ensure_spidev():
+    for _ in range(15):
+        if _ensure_spidev():
+            break
+        time.sleep(1)
+    if not os.path.exists("/dev/spidev0.1"):
         return
     try:
         fd = os.open("/dev/spidev0.1", os.O_RDWR)
