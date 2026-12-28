@@ -7,6 +7,12 @@ for link in "${ROMS_ROOT}"/*/usb "${ROMS_ROOT}"/*/usb_*; do
     [ -L "$link" ] && rm -f "$link"
 done
 
+# Detect if mergerfs is already union-mounting /userdata/roms with USB roms
+MERGERFS_ACTIVE=0
+if grep -q " ${ROMS_ROOT} fuse\.mergerfs " /proc/mounts 2>/dev/null; then
+    MERGERFS_ACTIVE=1
+fi
+
 # Find mounted USB drives containing a roms/ folder
 linked=0
 for media_dir in /media/*; do
@@ -38,10 +44,13 @@ for media_dir in /media/*; do
             cps1)             target_sys="fbneo";     link_name="usb_cps1" ;;
             cps2)             target_sys="fbneo";     link_name="usb_cps2" ;;
             *)
-                if [ -d "${ROMS_ROOT}/${name}" ]; then
-                    target_sys="$name"
-                elif [ -d "${ROMS_ROOT}/${lower}" ]; then
-                    target_sys="$lower"
+                # When mergerfs is active, same-named folders are already merged directly!
+                if [ "$MERGERFS_ACTIVE" -eq 0 ]; then
+                    if [ -d "${ROMS_ROOT}/${name}" ]; then
+                        target_sys="$name"
+                    elif [ -d "${ROMS_ROOT}/${lower}" ]; then
+                        target_sys="$lower"
+                    fi
                 fi
                 ;;
         esac
@@ -53,4 +62,4 @@ for media_dir in /media/*; do
     done
 done
 
-echo "USB ROM symlinks active: ${linked}"
+echo "USB ROM symlinks active: ${linked} (mergerfs=${MERGERFS_ACTIVE})"

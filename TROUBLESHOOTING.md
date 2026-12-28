@@ -83,6 +83,7 @@ dtparam=cooling_fan=on
 ## 7. Other Hardware Notes
 - **Wi-Fi vs USB 3.0 & Bluetooth:** Plugging USB 3.0 drives into the blue ports causes 2.4 GHz Wi-Fi dropouts. Use the black USB 2.0 ports, or use Ethernet and turn Wi-Fi OFF so the 2.4 GHz radio is dedicated to Bluetooth controllers.
 - **8BitDo Ultimate Bluetooth:** Update controller firmware, use mainline `hid-nintendo` (unload `hid_nx`), and set `UserspaceHID=false` in `/etc/bluetooth/input.conf` (persisted in `custom.sh`).
+- **USB ROMs + `mergerfs` duplicate mirrors:** When `mergerfs.roms` is active on `/userdata/roms`, same-named USB folders are already union-mounted directly. `link_usb_roms.sh` detects `fuse.mergerfs` in `/proc/mounts` and only creates symlinks for renamed subfolders (`genesis`, `genh`, `megadrive-japan`, `famicom`, `nesh`, `snesh`, `cps1`, `cps2`), preventing duplicate `./usb/` mirror listings in EmulationStation.
 
 ---
 
