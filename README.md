@@ -50,4 +50,15 @@ TOUCH_CAL = {
 }
 ```
 
+## Updating Batocera Safely (Best Practices)
+1. **Back up before updating:** Copy `/userdata/saves/`, `/userdata/system/batocera.conf`, `/userdata/system/services/pi5_dashboard`, `/userdata/system/backglass/pi5-dashboard/`, `/boot/config.txt`, `/boot/boot-custom.sh`, and `/userdata/system/configs/emulationstation/` to your PC before starting an OS upgrade.
+2. **Check major-version release notes:** Minor point releases (e.g., `44.0 → 44.1`) are generally low-risk; major releases (e.g., `44 → 45`) can change the Wayland compositor, `labwc-launch`, or backglass handling.
+3. **Allow one auto-heal reboot:** If a Batocera upgrade resets `/boot/config.txt`, `pi5_dashboard` automatically restores the SPI/fan lines and reboots once.
+4. **Run the post-update health check:**
+   ```sh
+   /userdata/system/backglass/pi5-dashboard/health_check.sh
+   ```
+   This verifies all 24 boot, display geometry, rotation, single-service, touch, API, audio, and ROM symlink invariants in one shot so you can spot any regression immediately.
+5. **Avoid inline SSH `sed` edits & verify a cold reboot:** Always edit scripts locally, syntax-check (`python3 -m py_compile` / `bash -n`), upload cleanly (`scp`/`pscp`), run `health_check.sh`, and confirm a full reboot before updating your backup or repo.
+
 See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for Batocera 44 architecture notes, rotation mapping, idle heat tuning, and controller hotkey tips.

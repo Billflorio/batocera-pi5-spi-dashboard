@@ -8,10 +8,11 @@ echo "Installing pi5-dashboard to ${TARGET_DIR}..."
 mkdir -p "${TARGET_DIR}"
 cp "${SCRIPT_DIR}/pi5-dashboard/api_server.py" "${TARGET_DIR}/"
 cp "${SCRIPT_DIR}/pi5-dashboard/pi5_hud.py" "${TARGET_DIR}/"
+cp "${SCRIPT_DIR}/pi5-dashboard/health_check.sh" "${TARGET_DIR}/"
 cp "${SCRIPT_DIR}/pi5-dashboard/index.htm" "${TARGET_DIR}/"
 cp "${SCRIPT_DIR}/pi5-dashboard/dashboard.css" "${TARGET_DIR}/"
 cp "${SCRIPT_DIR}/pi5-dashboard/dashboard.js" "${TARGET_DIR}/"
-chmod +x "${TARGET_DIR}/api_server.py" "${TARGET_DIR}/pi5_hud.py"
+chmod +x "${TARGET_DIR}/api_server.py" "${TARGET_DIR}/pi5_hud.py" "${TARGET_DIR}/health_check.sh"
 
 echo "Installing boot startup hook..."
 if [ -d /userdata/system/services ] || command -v batocera-services >/dev/null 2>&1; then

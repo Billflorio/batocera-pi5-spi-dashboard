@@ -83,3 +83,20 @@ dtparam=cooling_fan=on
 ## 7. Other Hardware Notes
 - **Wi-Fi vs USB 3.0 & Bluetooth:** Plugging USB 3.0 drives into the blue ports causes 2.4 GHz Wi-Fi dropouts. Use the black USB 2.0 ports, or use Ethernet and turn Wi-Fi OFF so the 2.4 GHz radio is dedicated to Bluetooth controllers.
 - **8BitDo Ultimate Bluetooth:** Update controller firmware, use mainline `hid-nintendo` (unload `hid_nx`), and set `UserspaceHID=false` in `/etc/bluetooth/input.conf` (persisted in `custom.sh`).
+
+---
+
+## 8. Batocera Update Checklist & Best Practices (Preventing Regressions)
+Follow this repeatable workflow whenever updating Batocera to avoid circular troubleshooting:
+
+1. **Pre-Update Backup First:** Back up `/userdata/saves/`, `/userdata/system/batocera.conf`, `/userdata/system/services/pi5_dashboard`, `/userdata/system/backglass/pi5-dashboard/`, `/boot/config.txt`, `/boot/boot-custom.sh`, `/boot/batocera-boot.conf`, and `/userdata/system/configs/emulationstation/` before clicking Update.
+2. **Distinguish Minor vs. Major Updates:**
+   - **Minor updates** (same major version): usually preserve compositor and backglass behavior; `/boot/config.txt` and `/boot/boot-custom.sh` auto-heal on first boot.
+   - **Major updates** (e.g., `v44 → v45`): check Batocera release notes for Wayland compositor, `/usr/bin/labwc-launch`, `batocera-resolution`, or `batocera-backglass` changes before upgrading.
+3. **Run `health_check.sh` Immediately After Reboot:**
+   ```sh
+   /userdata/system/backglass/pi5-dashboard/health_check.sh
+   ```
+   Confirm `0 FAIL` across boot config, `S00` `labwc-launch` patch, single `pi5_dashboard` service (no duplicate `custom_service` or `custom.sh`), `HDMI-A-1` (`1920x1080 @ 0,0`), `SPI-1` (`320x480@15Hz, Transform: 90, pos 1920,0`), `display.rotate2.SPI-1=3`, `/dev/spidev0.1` + API `/stats` & `/touch`, HDMI PipeWire audio sink, and `global.exithotkeyonly=0`.
+4. **Never Patch Live Files with Inline `sed` over SSH:** Always edit files locally, run `python3 -m py_compile` / `bash -n`, upload cleanly via `scp`/`pscp` with Unix LF line endings, and re-run `health_check.sh`.
+5. **Confirm a Full Cold Reboot Before Committing or Refreshing Backups:** A live fix that conflicts with `batocera.conf` or a duplicate service will revert on reboot. Always test a full reboot, verify `health_check.sh` passes, and only then commit to Git and update your PC backup.
