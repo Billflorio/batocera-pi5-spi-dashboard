@@ -38,6 +38,11 @@ if [ -f /usr/bin/labwc ]; then
     else
         bad "/usr/bin/labwc-launch does NOT include ili9486 (S00 patch missed or OS updated)"
     fi
+    if [ -f /usr/share/batocera/labwc/_global.labwc-rules.yml ] && grep -q 'ToggleFullscreen' /usr/share/batocera/labwc/_global.labwc-rules.yml; then
+        ok "labwc emulationstation rule enforces ToggleFullscreen (no (720,380) TV offset)"
+    else
+        bad "labwc _global.labwc-rules.yml missing ToggleFullscreen for emulationstation"
+    fi
 fi
 
 # 3. Single user service (no duplicates)

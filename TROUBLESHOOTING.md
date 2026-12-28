@@ -18,10 +18,14 @@ dtparam=cooling_fan=on
 
 ## 2. Batocera 44 (`labwc`) vs Batocera 42 (`sway`)
 
-### A. `labwc-launch` ignores `ili9486` in `WLR_DRM_DEVICES` (Batocera 44+)
-- **Symptom:** After upgrading to Batocera 44, `SPI-1` is `connected` in `/sys/class/drm/`, but `labwc` does not see `SPI-1` (`Invalid output - SPI-1` in `/userdata/system/logs/display.log`).
-- **Cause:** `/usr/bin/labwc-launch` only adds `vc4`, `v3d`, and `drm-rp1-*` to `WLR_DRM_DEVICES`, omitting `ili9486` / `panel-mipi-dbi`.
-- **Fix:** `/boot/boot-custom.sh` (auto-healed by `ensure_labwc_spi()` in `pi5_dashboard`) runs at **`S00` before `labwc` starts**, patching `/usr/bin/labwc-launch` to match `^(drm-rp1-|ili9486|panel-mipi-dbi)`.
+### A. `labwc-launch` ignores `ili9486` & EmulationStation offset at `(720, 380)` (Batocera 44+)
+- **Symptom 1:** After upgrading to Batocera 44, `SPI-1` is `connected` in `/sys/class/drm/`, but `labwc` does not see `SPI-1` (`Invalid output - SPI-1` in `/userdata/system/logs/display.log`).
+  - **Cause:** `/usr/bin/labwc-launch` only adds `vc4`, `v3d`, and `drm-rp1-*` to `WLR_DRM_DEVICES`, omitting `ili9486` / `panel-mipi-dbi`.
+- **Symptom 2:** On reboot, EmulationStation renders shifted down-right into the bottom-right corner of the 1080p TV with black borders on top and left (exact pixel corner `(720, 380)` = `(1920-480)/2, (1080-320)/2`).
+  - **Cause:** When `SPI-1` (`480x320`) enumerates ahead of `HDMI-A-1`, `labwc` centers EmulationStation's initial `480x320` surface on `1920x1080` at `(720, 380)`. Batocera's default `emulationstation` rule in `/usr/share/batocera/labwc/_global.labwc-rules.yml` only runs `MoveToOutput` without `ToggleFullscreen`, so the window stays pinned at `(720, 380)` after resizing to `1920x1080`.
+- **Permanent Fix:** `/boot/boot-custom.sh` (auto-healed by `ensure_labwc_spi()` in `pi5_dashboard`) runs at **`S00` before `labwc` starts**, patching both:
+  1. `/usr/bin/labwc-launch` → `^(drm-rp1-|ili9486|panel-mipi-dbi)`
+  2. `/usr/share/batocera/labwc/_global.labwc-rules.yml` → adds `- name: ToggleFullscreen` under `identifier: emulationstation` so `labwc` always locks EmulationStation to exact `(0, 0)` full-screen on `HDMI-A-1` with zero restarts.
 - **Never restart `/etc/init.d/S31emulationstation` from `S99userservices`:** Restarting `S31emulationstation` after boot spawns overlapping EmulationStation windows and drops PipeWire HDMI audio to `auto_null`.
 
 ### B. `HDMI-A-1` offset/cropped, upside-down `SPI-1`, or duplicate services

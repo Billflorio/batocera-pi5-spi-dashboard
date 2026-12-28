@@ -36,14 +36,26 @@ ensure_spi_display_config() {
 ensure_labwc_spi() {
     # Ensure /boot/boot-custom.sh (runs at S00 before labwc starts) exists so we NEVER restart S31emulationstation
     local bc="/boot/boot-custom.sh"
-    if [ ! -f "$bc" ] || ! grep -q 'ili9486' "$bc"; then
+    if [ ! -f "$bc" ] || ! grep -q 'ili9486' "$bc" || ! grep -q 'ToggleFullscreen' "$bc"; then
         mount -o remount,rw /boot || return 1
         cat <<'EOF' > "$bc"
 #!/bin/bash
-if [ "$1" = "start" ] && [ -f /usr/bin/labwc-launch ]; then
-    sed -i 's/grep -q "\^drm-rp1-"/grep -qE "^(drm-rp1-|ili9486|panel-mipi-dbi)"/' /usr/bin/labwc-launch
+if [ "$1" = "start" ]; then
+    if [ -f /usr/bin/labwc-launch ]; then
+        sed -i 's/grep -q "\^drm-rp1-"/grep -qE "^(drm-rp1-|ili9486|panel-mipi-dbi)"/' /usr/bin/labwc-launch
+    fi
+    RULES="/usr/share/batocera/labwc/_global.labwc-rules.yml"
+    if [ -f "$RULES" ] && ! grep -q 'ToggleFullscreen' "$RULES"; then
+        sed -i '/- identifier: emulationstation/,/- identifier: batocera-backglass-window/{
+            /- name: MoveToOutput/{
+                n
+                s/output: primary/output: primary\n      - name: ToggleFullscreen/
+            }
+        }' "$RULES"
+    fi
 fi
 EOF
+        chmod +x "$bc"
         sync
         mount -o remount,ro /boot || true
     fi
@@ -87,22 +99,13 @@ case "$1" in
                     done
                     sleep 2
                     batocera-backglass disable >/dev/null 2>&1 || true
+                    pkill -f '[b]atocera-backglass-window' 2>/dev/null || true
                     WSOCK="$(ls /var/run/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n 1)"
                     WDISP="$(basename "${WSOCK:-/var/run/wayland-0}")"
                     # Guarantee HDMI-A-1 is at 0,0 (1920x1080) and SPI-1 is at 1920,0 (15Hz, Transform 90)
                     XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" wlr-randr \
                         --output HDMI-A-1 --on --mode 1920x1080@60Hz --pos 0,0 \
                         --output SPI-1 --on --custom-mode 320x480@15Hz --transform 90 --pos 1920,0 2>/dev/null || true
-                    # Relaunch EmulationStation once so it centers cleanly on HDMI-A-1 (0,0)
-                    ESPID="$(pidof emulationstation 2>/dev/null || true)"
-                    if [ -n "$ESPID" ]; then
-                        kill -9 $ESPID 2>/dev/null || true
-                        sleep 10
-                        batocera-backglass disable >/dev/null 2>&1 || true
-                        XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" wlr-randr \
-                            --output HDMI-A-1 --on --mode 1920x1080@60Hz --pos 0,0 \
-                            --output SPI-1 --on --custom-mode 320x480@15Hz --transform 90 --pos 1920,0 2>/dev/null || true
-                    fi
                     XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" python3 /userdata/system/backglass/pi5-dashboard/pi5_hud.py >/var/log/pi5-hud.log 2>&1
                 ) &
             fi
