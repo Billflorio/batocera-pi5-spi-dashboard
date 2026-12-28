@@ -21,33 +21,38 @@ dtparam=cooling_fan=on
 ### A. `labwc-launch` ignores `ili9486` in `WLR_DRM_DEVICES` (Batocera 44+)
 - **Symptom:** After upgrading to Batocera 44, `SPI-1` is `connected` in `/sys/class/drm/`, but `labwc` does not see `SPI-1` (`Invalid output - SPI-1` in `/userdata/system/logs/display.log`).
 - **Cause:** `/usr/bin/labwc-launch` only adds `vc4`, `v3d`, and `drm-rp1-*` to `WLR_DRM_DEVICES`, omitting `ili9486` / `panel-mipi-dbi`.
-- **Fix:** `ensure_labwc_spi()` in `custom.sh` patches `/usr/bin/labwc-launch` to match `^(drm-rp1-|ili9486|panel-mipi-dbi)` and restarts `S31emulationstation`.
+- **Fix:** `/boot/boot-custom.sh` (auto-healed by `ensure_labwc_spi()` in `pi5_dashboard`) runs at **`S00` before `labwc` starts**, patching `/usr/bin/labwc-launch` to match `^(drm-rp1-|ili9486|panel-mipi-dbi)`.
+- **Never restart `/etc/init.d/S31emulationstation` from `S99userservices`:** Restarting `S31emulationstation` after boot spawns overlapping EmulationStation windows and drops PipeWire HDMI audio to `auto_null`.
 
-### B. `HDMI-A-1` offset/cropped or EmulationStation rendering at `480x320`
-- **Symptom:** Main TV shows EmulationStation zoomed 4× or shifted into the bottom-right corner.
-- **Cause:**
-  - Under **Batocera 42 (Sway):** `SPI-1` can enumerate ahead of `HDMI-A-1` as Display 0 (`480x320`), causing SDL2/EmulationStation to render at `480x320`. Fix: cycle `swaymsg output SPI-1 disable` → `enable` so `HDMI-A-1` is Display 0 at `pos 0 0` and `SPI-1` is Display 1 at `pos 1920 0`.
-  - Under **Batocera 44 (Labwc):** Calling `wlr-randr` on `SPI-1` alone can shift `HDMI-A-1`'s position off `0,0` (e.g. `4320,0`). Fix: always set both outputs together:
+### B. `HDMI-A-1` offset/cropped, upside-down `SPI-1`, or duplicate services
+- **Symptom:** Main TV shows EmulationStation zoomed or offset, or `SPI-1` boots upside down (`Transform: 270`).
+- **Cause & Fixes:**
+  - **Batocera 44 (`labwc`) rotation mapping:** `/usr/bin/batocera-resolution` translates clockwise Batocera rotations to counter-clockwise `wlr-randr` transforms (`1` → `270`, `3` → `90`). Use **`display.rotate2.SPI-1=3`** in `batocera.conf` AND **`--transform 90`** in `wlr-randr` so both agree on right-side-up landscape (`Transform: 90`).
+  - **Always lock both outputs together** (before and after EmulationStation centers on boot):
     ```sh
-    wlr-randr --output HDMI-A-1 --on --pos 0,0 --output SPI-1 --on --custom-mode 320x480@15Hz --transform 90 --pos 1920,0
+    wlr-randr --output HDMI-A-1 --on --mode 1920x1080@60Hz --pos 0,0 \
+              --output SPI-1 --on --custom-mode 320x480@15Hz --transform 90 --pos 1920,0
     ```
-- **Never use `es.customsargs=--monitor 1`:** EmulationStation forwards `-monitor 1` to `emulatorlauncher.py`, which fails to launch all games with `unrecognized arguments: -monitor 1`.
+  - **Single user service only:** On Batocera 44+, run only `/userdata/system/services/pi5_dashboard` (`system.services=syncthing zramswap pi5_dashboard`). Delete any leftover `/userdata/system/custom.sh` or `/userdata/system/services/custom_service` — running two services spawns duplicate `pi5_hud.py` windows and causes port `2034` / `/dev/spidev0.1` contention.
+  - **Under Batocera 42 (Sway):** `SPI-1` can enumerate ahead of `HDMI-A-1` as Display 0 (`480x320`). Fix: cycle `swaymsg output SPI-1 disable` → `enable` so `HDMI-A-1` is Display 0 at `pos 0 0` and `SPI-1` is Display 1 at `pos 1920 0`.
+  - **Never use `es.customsargs=--monitor 1`:** EmulationStation forwards `-monitor 1` to `emulatorlauncher.py`, which fails to launch all games with `unrecognized arguments: -monitor 1`.
 
 ### C. `ili9486` `7 mHz` (`0.007 Hz`) Refresh Rate Bug
 - **Symptom:** Secondary `SPI-1` screen renders once and appears frozen.
 - **Cause:** `drm_mipi_dbi` reports `0.007 Hz` (`7 mHz`) to wlroots, throttling Wayland frame callbacks.
-- **Fix:** `api_server.py` automatically applies a custom `320x480@15Hz` mode (`wlr-randr --custom-mode 320x480@15Hz` on Labwc, or `swaymsg -- output SPI-1 mode --custom 320x480@15Hz` on Sway).
+- **Fix:** Both `pi5_dashboard` and `api_server.py` apply a custom `320x480@15Hz` mode (`wlr-randr --custom-mode 320x480@15Hz` on Labwc, or `swaymsg -- output SPI-1 mode --custom 320x480@15Hz` on Sway).
 
 ### D. Batocera 44 Native C++ `batocera-backglass-window` & `pi5_hud.py`
 - **Change in Batocera 44:** Batocera 44 replaced the Python/WebKit HTML `batocera-backglass-window` with a native C++ `stb_image` viewer supporting only built-in static image themes (`backglass-default`, `backglass-marquee`, `backglass-boxart`, `backglass-fanart`, `backglass-image`).
-- **Fix:** On Batocera 44+, `custom.sh` launches `pi5-dashboard/pi5_hud.py` (a lightweight native Python + Pygame + Pillow `480x320` HUD using `SDL_VIDEO_WAYLAND_WMCLASS=batocera-backglass-window`). `labwc`'s built-in `batocera-backglass-window` window rule automatically places it on `SPI-1` without stealing focus or disturbing `HDMI-A-1`.
+- **Fix:** On Batocera 44+, `pi5_dashboard` disables stock `batocera-backglass` and launches `pi5-dashboard/pi5_hud.py` (a lightweight native Python + Pygame + Pillow `480x320` HUD using `SDL_VIDEO_WAYLAND_WMCLASS=batocera-backglass-window`). `labwc`'s built-in `batocera-backglass-window` window rule automatically places it on `SPI-1` without stealing focus or disturbing `HDMI-A-1`.
 
 ---
 
 ## 3. Touch Screen (`XPT2046` on `MHS-3.5inch`)
 - **Symptom:** Kernel `ads7846` driver logs 0 interrupts (`GPIO 17` / `TP_IRQ` stuck LOW).
-- **Fix:** `api_server.py` unbinds `ads7846` from `spi0.1`, binds `spidev`, and polls `X/Y/Z1` directly over `/dev/spidev0.1`. This also prevents touch taps from stealing Wayland focus from games on HDMI.
-- **Calibration for `MHS-3.5inch` (90° landscape):** `swap_xy=True, invert_x=False, invert_y=True`.
+- **Fix:** `api_server.py` retries `_ensure_spidev()` up to 15 times on boot (in case `spi0.1` binds slightly late), unbinds `ads7846`, binds `spidev`, and polls `X/Y/Z1` (`0xD0` / `0x90` / `0xB0`) directly over `/dev/spidev0.1`. This also prevents touch taps from stealing Wayland focus from games on HDMI.
+- **Touch sequence resync:** `pi5_hud.py` automatically resets `last_touch_seq` if `api_server.py` restarts so touches never stop responding.
+- **Verified calibration for `MHS-3.5inch` on Batocera 44 (`Transform: 90` / `display.rotate2.SPI-1=3`):** `swap_xy=True, invert_x=True, invert_y=False`.
 
 ---
 
@@ -61,8 +66,8 @@ dtparam=cooling_fan=on
 ## 5. Idle Heat & Background Services
 - **Root cause of high idle temps:** Stock Batocera enables `dmd_simulator` (~17% continuous CPU) and locks the CPU governor to `performance` (`2.4 GHz`).
 - **Fix:**
-  - Trim `system.services` to only what you use (e.g., `system.services=syncthing zramswap`).
-  - Set `system.cpu.governor=schedutil` in `batocera.conf` (and `custom.sh`).
+  - Trim `system.services` to only what you use (e.g., `system.services=syncthing zramswap pi5_dashboard`).
+  - Set `system.cpu.governor=schedutil` in `batocera.conf` (and `pi5_dashboard`).
   - Keep `dtparam=cooling_fan=on` in `/boot/config.txt` for Pi 5 PWM fan control.
 - **Our HUD overhead:** `pi5_hud.py` (~1.2% CPU) + `api_server.py` (~0.5% CPU) combined use <2% CPU.
 
@@ -70,8 +75,8 @@ dtparam=cooling_fan=on
 
 ## 6. Shutdown Backlight Stay-On (Pi 5 EEPROM)
 - **Symptom:** 3.5" screen backlight stays lit white after `poweroff`.
-- **Cause:** Pi 5 default EEPROM keeps 5V/3.3V GPIO rails powered (`POWER_OFF_ON_HALT=0`).
-- **Fix:** Stage Pi 5 bootloader EEPROM with `POWER_OFF_ON_HALT=1` and `WAKE_ON_GPIO=0` (using `/lib/firmware/raspberrypi/bootloader-2712/default/pieeprom-*.bin` + `rpi-eeprom-config` + `rpi-eeprom-digest`).
+- **Cause:** Pi 5 default EEPROM keeps 3.3V GPIO rails powered (`POWER_OFF_ON_HALT=0`), and the Pi 5 hardware 5V GPIO rail remains live whenever USB-C power is connected.
+- **Fix:** Stage Pi 5 bootloader EEPROM with `POWER_OFF_ON_HALT=1` and `WAKE_ON_GPIO=0` (cuts 3.3V rail cleanly on halt). Because this HAT powers its LED backlight from the 5V pin, a switched USB-C power cable or smart plug is needed to turn the backlight completely off after shutdown.
 
 ---
 

@@ -415,8 +415,9 @@ def main():
         if now - last_touch >= 0.12:
             td = api_get(f"/touch?since={max(0, hud.last_touch_seq)}")
             if td:
-                if hud.last_touch_seq < 0:
-                    hud.last_touch_seq = int(td.get("seq", 0))
+                cur_seq = int(td.get("seq", 0))
+                if hud.last_touch_seq < 0 or cur_seq < hud.last_touch_seq:
+                    hud.last_touch_seq = cur_seq
                 else:
                     for tev in td.get("events", []):
                         hud.last_touch_seq = max(hud.last_touch_seq, int(tev["seq"]))

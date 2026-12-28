@@ -30,13 +30,11 @@ _touch_lock = threading.Lock()
 _touch_events = []
 _touch_seq = 0
 
-# Calibration mapping for 480x320 landscape (rotate 90):
-# Batocera 44 (Labwc) rotates clockwise vs Batocera 42 (Sway) counterclockwise (180 deg difference).
-_IS_LABWC = os.path.exists("/usr/bin/labwc")
+# Calibration mapping for 480x320 landscape (Transform: 90 / display.rotate2.SPI-1=3):
 TOUCH_CAL = {
     "swap_xy": True,
-    "invert_x": True if _IS_LABWC else False,
-    "invert_y": False if _IS_LABWC else True,
+    "invert_x": True,
+    "invert_y": False,
     "min_x": 250,
     "max_x": 3850,
     "min_y": 250,

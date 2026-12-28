@@ -1,6 +1,6 @@
 # Batocera Pi 5 SPI Touch Dashboard (`pi5-dashboard`)
 
-A custom **480×320 dual-screen supplemental touch dashboard** for **Raspberry Pi 5 running Batocera 42+ (Wayland / Sway)** with an **MHS-3.5inch / GeeekPi 3.5" SPI TFT LCD** (`ILI9486` + `XPT2046`).
+A custom **480×320 dual-screen supplemental touch dashboard** for **Raspberry Pi 5 running Batocera 42 (Sway) & Batocera 44+ (Labwc)** with an **MHS-3.5inch / GeeekPi 3.5" SPI TFT LCD** (`ILI9486` + `XPT2046`).
 
 Keep **EmulationStation and full-speed gameplay on HDMI (`HDMI-A-1`)**, while your 3.5" GPIO screen (`SPI-1`) acts as an interactive supplemental display!
 
@@ -10,14 +10,15 @@ Keep **EmulationStation and full-speed gameplay on HDMI (`HDMI-A-1`)**, while yo
 - **Game Details (`INFO` view):** Thumbnail, developer, publisher, release year, genre, player count, rating, and description.
 - **Focus-Safe Direct SPI Touch Controls:**
   - Polls the `XPT2046` touch controller directly via `/dev/spidev0.1` — works even when `GPIO 17` (`TP_IRQ`) is stuck low, and **never steals Wayland window focus** from your game on HDMI.
-  - Bottom tactile buttons: `− VOL`, `MUTE`, `+ VOL`, `SNAP` (captures an HDMI screenshot to `/userdata/screenshots/`), and `ART / STATS / INFO` view switcher.
-- **Automatic 15 Hz Sway Refresh Fix:** Automatically sets `SPI-1` to a custom `320x480@15Hz` mode in Sway to bypass the `ili9486` DRM driver's `7 mHz` (`0.007 Hz`) refresh quirk that freezes WebKit repaints.
-- **Update-Proof Auto-Heal (`/userdata/system/custom.sh`):** On every boot, checks `/boot/config.txt` for `dtparam=spi=on` and `dtoverlay=piscreen`. If a Batocera OS upgrade resets `/boot/config.txt`, it automatically restores both lines and reboots once so the 3.5" screen comes right back with zero manual steps.
+  - Bottom tactile buttons: `− VOL`, `MUTE`, `+ VOL`, `SNAP` (captures an HDMI screenshot to `/userdata/screenshots/`), `■ EXIT` (cleanly exits any running game), and `ART / STATS / INFO` view switcher.
+- **Batocera 44+ Native Python/Pygame HUD (`pi5_hud.py`):** Uses `SDL_VIDEO_WAYLAND_WMCLASS=batocera-backglass-window` so `labwc` places it directly on `SPI-1` without stealing focus from `HDMI-A-1` (<2% CPU total).
+- **Automatic 15 Hz Refresh & `S00` `labwc-launch` Fix:** Sets `SPI-1` to `320x480@15Hz` (bypassing the `ili9486` `7 mHz` quirk) and patches `labwc-launch` at `S00` via `/boot/boot-custom.sh` so cold boots and reboots work cleanly without restarting EmulationStation or breaking HDMI audio.
+- **Update-Proof Auto-Heal (`/userdata/system/services/pi5_dashboard`):** On every boot, checks `/boot/config.txt` and `/boot/boot-custom.sh` and restores them automatically if a Batocera OS update overwrites them.
 
 ## Hardware Tested
 - **SBC:** Raspberry Pi 5 Model B + Official Pi 5 Active Cooler
 - **Display:** GeeekPi / 52Pi `MHS-3.5inch Display` (`HSD035577B1`, 480×320 SPI TFT, ILI9486 + XPT2046)
-- **OS:** Batocera 42 (Linux 6.12 aarch64, Wayland/Sway)
+- **OS:** Batocera 42 (Sway) & Batocera 44 "Malachite" (Labwc, aarch64)
 
 ## Quick Install (on Batocera Pi 5 via SSH)
 1. Copy this repository onto your Pi 5 (e.g., `/tmp/batocera-pi5-spi-dashboard`).
@@ -32,18 +33,21 @@ Keep **EmulationStation and full-speed gameplay on HDMI (`HDMI-A-1`)**, while yo
 ```ini
 dtparam=spi=on
 dtoverlay=piscreen,drm,speed=18000000,rotate=90
+dtparam=cooling_fan=on
 ```
 
 ## Calibration
-If your touch axes are rotated or mirrored on a different 3.5" panel, edit `TOUCH_CAL` near the top of `pi5-dashboard/api_server.py`:
+If your touch axes are rotated or mirrored on a different 3.5" panel, edit `TOUCH_CAL` near the top of `pi5-dashboard/api_server.py` (default verified for Batocera 44 `Transform: 90` / `display.rotate2.SPI-1=3`):
 ```python
 TOUCH_CAL = {
     "swap_xy": True,
-    "invert_x": False,
-    "invert_y": True,
+    "invert_x": True,
+    "invert_y": False,
     "min_x": 250,
     "max_x": 3850,
     "min_y": 250,
     "max_y": 3850,
 }
 ```
+
+See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for Batocera 44 architecture notes, rotation mapping, idle heat tuning, and controller hotkey tips.

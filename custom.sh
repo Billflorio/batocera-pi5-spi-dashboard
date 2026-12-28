@@ -89,7 +89,7 @@ case "$1" in
                     batocera-backglass disable >/dev/null 2>&1 || true
                     WSOCK="$(ls /var/run/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n 1)"
                     WDISP="$(basename "${WSOCK:-/var/run/wayland-0}")"
-                    # Guarantee HDMI-A-1 is at 0,0 (1920x1080) and SPI-1 is at 1920,0 (15Hz)
+                    # Guarantee HDMI-A-1 is at 0,0 (1920x1080) and SPI-1 is at 1920,0 (15Hz, Transform 90)
                     XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" wlr-randr \
                         --output HDMI-A-1 --on --mode 1920x1080@60Hz --pos 0,0 \
                         --output SPI-1 --on --custom-mode 320x480@15Hz --transform 90 --pos 1920,0 2>/dev/null || true
@@ -99,6 +99,9 @@ case "$1" in
                         kill -9 $ESPID 2>/dev/null || true
                         sleep 10
                         batocera-backglass disable >/dev/null 2>&1 || true
+                        XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" wlr-randr \
+                            --output HDMI-A-1 --on --mode 1920x1080@60Hz --pos 0,0 \
+                            --output SPI-1 --on --custom-mode 320x480@15Hz --transform 90 --pos 1920,0 2>/dev/null || true
                     fi
                     XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" python3 /userdata/system/backglass/pi5-dashboard/pi5_hud.py >/var/log/pi5-hud.log 2>&1
                 ) &
