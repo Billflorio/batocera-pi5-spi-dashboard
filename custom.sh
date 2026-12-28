@@ -93,6 +93,13 @@ case "$1" in
                     XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" wlr-randr \
                         --output HDMI-A-1 --on --mode 1920x1080@60Hz --pos 0,0 \
                         --output SPI-1 --on --custom-mode 320x480@15Hz --transform 90 --pos 1920,0 2>/dev/null || true
+                    # Relaunch EmulationStation once so it centers cleanly on HDMI-A-1 (0,0)
+                    ESPID="$(pidof emulationstation 2>/dev/null || true)"
+                    if [ -n "$ESPID" ]; then
+                        kill -9 $ESPID 2>/dev/null || true
+                        sleep 10
+                        batocera-backglass disable >/dev/null 2>&1 || true
+                    fi
                     XDG_RUNTIME_DIR=/var/run WAYLAND_DISPLAY="$WDISP" python3 /userdata/system/backglass/pi5-dashboard/pi5_hud.py >/var/log/pi5-hud.log 2>&1
                 ) &
             fi
