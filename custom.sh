@@ -34,15 +34,18 @@ ensure_spi_display_config() {
 }
 
 ensure_labwc_spi() {
-    local launcher="/usr/bin/labwc-launch"
-    [ -f "$launcher" ] || return 0
-    if grep -q 'grep -q "\^drm-rp1-"' "$launcher"; then
-        sed -i 's/grep -q "\^drm-rp1-"/grep -qE "^(drm-rp1-|ili9486|panel-mipi-dbi)"/' "$launcher"
-        /etc/init.d/S31emulationstation restart >/dev/null 2>&1
-        sleep 5
-        if XDG_RUNTIME_DIR=/var/run pactl list short sinks 2>/dev/null | grep -q auto_null; then
-            /etc/init.d/S06audio restart >/dev/null 2>&1 || true
-        fi
+    # Ensure /boot/boot-custom.sh (runs at S00 before labwc starts) exists so we NEVER restart S31emulationstation
+    local bc="/boot/boot-custom.sh"
+    if [ ! -f "$bc" ] || ! grep -q 'ili9486' "$bc"; then
+        mount -o remount,rw /boot || return 1
+        cat <<'EOF' > "$bc"
+#!/bin/bash
+if [ "$1" = "start" ] && [ -f /usr/bin/labwc-launch ]; then
+    sed -i 's/grep -q "\^drm-rp1-"/grep -qE "^(drm-rp1-|ili9486|panel-mipi-dbi)"/' /usr/bin/labwc-launch
+fi
+EOF
+        sync
+        mount -o remount,ro /boot || true
     fi
 }
 
