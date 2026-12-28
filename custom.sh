@@ -40,6 +40,9 @@ ensure_labwc_spi() {
         sed -i 's/grep -q "\^drm-rp1-"/grep -qE "^(drm-rp1-|ili9486|panel-mipi-dbi)"/' "$launcher"
         /etc/init.d/S31emulationstation restart >/dev/null 2>&1
         sleep 5
+        if XDG_RUNTIME_DIR=/var/run pactl list short sinks 2>/dev/null | grep -q auto_null; then
+            /etc/init.d/S06audio restart >/dev/null 2>&1 || true
+        fi
     fi
 }
 
